@@ -175,9 +175,15 @@ export class IntegrityRepository {
             ]),
           ),
       )
-      .select(['allPaths.path as path', 'allPaths.assetId', 'allPaths.fileAssetId', 'integrity_report.id as reportId'])
+      .select([
+        'allPaths.path as path',
+        'allPaths.assetId',
+        'allPaths.fileAssetId',
+        'integrity_report.id as reportId',
+        'integrity_report.path as reportPath',
+      ])
       .stream() as AsyncIterableIterator<
-      { path: string; reportId: string | null } & (
+      { path: string; reportId: string | null; reportPath: string | null } & (
         { assetId: string; fileAssetId: null } | { assetId: null; fileAssetId: string }
       )
     >;

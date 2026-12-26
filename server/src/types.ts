@@ -284,7 +284,7 @@ export interface IIntegrityUntrackedFilesJob {
 }
 
 export interface IIntegrityMissingFilesJob {
-  items: ({ path: string; reportId: string | null } & (
+  items: ({ path: string; reportId: string | null; reportPath: string | null } & (
     { assetId: string; fileAssetId: null } | { assetId: null; fileAssetId: string }
   ))[];
 }

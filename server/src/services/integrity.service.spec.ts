@@ -1,3 +1,4 @@
+import { IntegrityReport } from 'src/enum.js';
 import { Resource } from 'src/resource-paths.js';
 import { IntegrityService } from 'src/services/integrity.service.js';
 import { AssetFactory } from 'test/factories/asset.factory.js';
@@ -76,6 +77,52 @@ describe(IntegrityService.name, () => {
 
       expect(mocks.integrityReport.getTrackedPaths).not.toHaveBeenCalled();
       expect(mocks.integrityReport.deleteByIds).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('handleMissingFiles', () => {
+    const path = '/data/library/admin/2011/IMG_1.jpg';
+    const oldPath = '/mnt/old/library/admin/2011/IMG_1.jpg';
+    const item = { path, assetId: 'asset-id', fileAssetId: null };
+
+    it('should report a missing file once when it has several reports for old paths', async () => {
+      mocks.storage.stat.mockRejectedValue(new Error('ENOENT'));
+
+      await sut.handleMissingFiles({
+        items: [
+          { ...item, reportId: 'old-report-1', reportPath: oldPath },
+          { ...item, reportId: 'old-report-2', reportPath: '/usr/src/app/upload/library/admin/2011/IMG_1.jpg' },
+        ],
+      });
+
+      expect(mocks.integrityReport.deleteByIds).toHaveBeenCalledWith(['old-report-1', 'old-report-2']);
+      expect(mocks.integrityReport.create).toHaveBeenCalledExactlyOnceWith([
+        { type: IntegrityReport.MissingFile, path, assetId: 'asset-id', fileAssetId: null },
+      ]);
+    });
+
+    it('should keep the report of a file that is still missing', async () => {
+      mocks.storage.stat.mockRejectedValue(new Error('ENOENT'));
+
+      await sut.handleMissingFiles({ items: [{ ...item, reportId: 'report-id', reportPath: path }] });
+
+      expect(mocks.integrityReport.deleteByIds).not.toHaveBeenCalled();
+      expect(mocks.integrityReport.create).toHaveBeenCalledOnce();
+    });
+
+    it('should delete every report of a file that exists', async () => {
+      mocks.storage.stat.mockResolvedValue({} as never);
+
+      await sut.handleMissingFiles({
+        items: [
+          { ...item, reportId: 'report-id', reportPath: path },
+          { ...item, reportId: 'old-report', reportPath: oldPath },
+          { ...item, path: '/data/other.jpg', reportId: null, reportPath: null },
+        ],
+      });
+
+      expect(mocks.integrityReport.deleteByIds).toHaveBeenCalledWith(['report-id', 'old-report']);
+      expect(mocks.integrityReport.create).not.toHaveBeenCalled();
     });
   });
 

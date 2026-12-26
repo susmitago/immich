@@ -423,8 +423,8 @@ describe(IntegrityService.name, () => {
         name: JobName.IntegrityMissingFiles,
         data: {
           items: expect.arrayContaining([
-            { path: '/path/to/file1', assetId, fileAssetId: null, reportId: null },
-            { path: '/path/to/file2', assetId: assetId2, fileAssetId: null, reportId },
+            { path: '/path/to/file1', assetId, fileAssetId: null, reportId: null, reportPath: null },
+            { path: '/path/to/file2', assetId: assetId2, fileAssetId: null, reportId, reportPath: '/path/to/file2' },
           ]),
         },
       });
@@ -495,9 +495,15 @@ describe(IntegrityService.name, () => {
 
       await sut.handleMissingFiles({
         items: [
-          { path: '/path/to/existing', assetId, fileAssetId: null, reportId: null },
-          { path: '/path/to/missing', assetId, fileAssetId: null, reportId: null },
-          { path: '/path/to/restored', assetId, fileAssetId: null, reportId: restoredId },
+          { path: '/path/to/existing', assetId, fileAssetId: null, reportId: null, reportPath: null },
+          { path: '/path/to/missing', assetId, fileAssetId: null, reportId: null, reportPath: null },
+          {
+            path: '/path/to/restored',
+            assetId,
+            fileAssetId: null,
+            reportId: restoredId,
+            reportPath: '/path/to/restored',
+          },
         ],
       });
 

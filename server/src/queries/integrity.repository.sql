@@ -121,7 +121,8 @@ select
   "allPaths"."path" as "path",
   "allPaths"."assetId",
   "allPaths"."fileAssetId",
-  "integrity_report"."id" as "reportId"
+  "integrity_report"."id" as "reportId",
+  "integrity_report"."path" as "reportPath"
 from
   (
     select

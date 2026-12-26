@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { uniqBy } from 'lodash-es';
 import { createHash } from 'node:crypto';
 import { basename } from 'node:path';
 import { Readable, Writable } from 'node:stream';
@@ -424,15 +425,20 @@ export class IntegrityService extends BaseService {
       }),
     );
 
+    // a report for another path is left from before the file was moved, and that path may never exist again
     const outdatedReports = results
-      .filter(({ exists, reportId }) => exists && reportId)
+      .filter(({ exists, path, reportId, reportPath }) => reportId && (exists || reportPath !== path))
       .map(({ reportId }) => reportId!);
 
     if (outdatedReports.length > 0) {
       await this.integrityRepository.deleteByIds(outdatedReports);
     }
 
-    const missingFiles = results.filter(({ exists }) => !exists);
+    // a file is listed once per report it has, but a path can only be inserted once per statement
+    const missingFiles = uniqBy(
+      results.filter(({ exists }) => !exists),
+      ({ path }) => path,
+    );
     if (missingFiles.length > 0) {
       await this.integrityRepository.create(
         missingFiles.map(({ path, assetId, fileAssetId }) => ({
